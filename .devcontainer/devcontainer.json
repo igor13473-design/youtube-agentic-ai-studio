@@ -13,5 +13,5 @@
     "STUDIO_NO_BROWSER": "1",
     "STUDIO_PORT": "7070"
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core && python -m pip install --upgrade pip && pip install -r requirements.txt"
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core && python -m venv .venv && .venv/bin/python -m pip install --upgrade pip && .venv/bin/pip install -r requirements.txt"
 }
