@@ -8,7 +8,7 @@ import gui
 from studio import security
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SELF = "http://localhost"          # Flask's test client sends Host: localhost
+SELF = "http://localhost"
 SEO = {"title": "Why time slows down", "description": "", "tags": []}
 
 
@@ -33,7 +33,6 @@ def test_sandboxed_null_origin_is_blocked(client):
 
 
 def test_other_port_on_localhost_is_blocked(client):
-    # a different local dev server is a different site
     r = client.post("/api/seo", json=SEO, headers={"Origin": "http://localhost:3000"})
     assert r.status_code == 403
 
@@ -44,13 +43,11 @@ def test_cross_site_referer_is_blocked_when_origin_missing(client):
 
 
 def test_text_plain_post_is_refused(client):
-    # the classic CSRF shape: a "simple" request that skips the CORS preflight
     r = client.post("/api/seo", data='{"title": "x"}', content_type="text/plain")
     assert r.status_code == 415
 
 
 def test_command_line_tools_still_work(client):
-    # curl / scripts send no Origin and can't be driven by a webpage
     assert client.post("/api/seo", json=SEO).status_code == 200
 
 
@@ -58,10 +55,10 @@ def test_cross_site_delete_is_blocked(client):
     r = client.delete("/api/library/does-not-exist", headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
     r = client.delete("/api/library/does-not-exist", headers={"Origin": SELF})
-    assert r.status_code == 200 and r.get_json()["ok"] is False   # allowed, just not found
+    assert r.status_code == 200 and r.get_json()["ok"] is False
 
 
-@pytest.mark.parametrize("host", ["evil.example", "evil.example:7070", "192.168.1.20:7070"])
+@pytest.mark.parametrize("host", ["evil.example", "evil.example:7070", "192.168.1.20:7070", "fakeapp.github.dev", "evil.app.github.dev.attacker.com"])
 def test_dns_rebinding_is_blocked(client, host):
     assert client.get("/api/banned-topics", headers={"Host": host}).status_code == 403
 
@@ -69,6 +66,19 @@ def test_dns_rebinding_is_blocked(client, host):
 @pytest.mark.parametrize("host", ["localhost:7070", "127.0.0.1:7070", "[::1]:7070"])
 def test_local_hosts_are_allowed(client, host):
     assert client.get("/api/banned-topics", headers={"Host": host}).status_code == 200
+
+
+def test_private_codespaces_host_is_allowed(client):
+    host = "test-codespace-7070.app.github.dev"
+    assert client.get("/api/banned-topics", headers={"Host": host}).status_code == 200
+    r = client.post("/api/seo", json=SEO, headers={"Host": host, "Origin": f"https://{host}"})
+    assert r.status_code == 200 and "score" in r.get_json()
+
+
+def test_codespaces_cross_site_write_is_blocked(client):
+    host = "test-codespace-7070.app.github.dev"
+    r = client.post("/api/seo", json=SEO, headers={"Host": host, "Origin": "https://evil.example"})
+    assert r.status_code == 403
 
 
 @pytest.mark.parametrize("netloc, name", [
