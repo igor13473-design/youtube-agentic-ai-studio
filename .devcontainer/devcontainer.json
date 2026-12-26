@@ -1,0 +1,17 @@
+{
+  "name": "YAAS (private Codespaces)",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "forwardPorts": [7070],
+  "portsAttributes": {
+    "7070": {
+      "label": "YAAS private web panel",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    }
+  },
+  "remoteEnv": {
+    "STUDIO_NO_BROWSER": "1",
+    "STUDIO_PORT": "7070"
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core && python -m pip install --upgrade pip && pip install -r requirements.txt"
+}
